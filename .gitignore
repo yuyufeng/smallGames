@@ -1,0 +1,22 @@
+# 子代理任务记录（非游戏运行所需）
+.agents/
+
+# Kiro 配置目录
+.kiro/
+
+# 依赖目录（当前无依赖，预留）
+node_modules/
+
+# 操作系统垃圾文件
+.DS_Store
+Thumbs.db
+Desktop.ini
+
+# 编辑器 / IDE
+.vscode/
+.idea/
+*.swp
+*~
+
+# 日志
+*.log

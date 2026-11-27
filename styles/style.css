@@ -1,0 +1,544 @@
+/* Super Decoder - mobile-first responsive styles.
+   Base layout targets phone portrait; media queries widen for tablet and
+   landscape. The 6 game colors are defined once as CSS variables and reused
+   across the palette, board pegs, and feedback. */
+
+:root {
+  /* The 6 game colors, shared by palette, pegs, and the revealed secret. */
+  --color-red: #e4572e;
+  --color-orange: #f3a712;
+  --color-yellow: #f2e94e;
+  --color-green: #3fb950;
+  --color-blue: #2d7dd2;
+  --color-purple: #8e44ad;
+
+  /* Surface palette. */
+  --bg: #11142b;
+  --bg-2: #1b1f3b;
+  --surface: #262b52;
+  --surface-2: #30365f;
+  --text: #f4f5fb;
+  --text-muted: #a9adc9;
+  --accent: #5bc0eb;
+  /* Feedback lights: exact = green (color + position), color-only = white
+     (color right, position wrong), excluded = off/invisible (neither). */
+  --exact: #3fb950;
+  --coloronly: #ffffff;
+  --excluded: transparent;
+
+  /* Minimum touch target size. */
+  --touch: 44px;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  height: 100%;
+}
+
+body {
+  background: radial-gradient(circle at top, var(--bg-2), var(--bg));
+  color: var(--text);
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica,
+    Arial, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  touch-action: manipulation;
+}
+
+.app {
+  min-height: 100%;
+  max-width: 480px;
+  margin: 0 auto;
+  padding: env(safe-area-inset-top) 12px env(safe-area-inset-bottom);
+  display: flex;
+  flex-direction: column;
+}
+
+.screen {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+
+.hidden {
+  display: none !important;
+}
+
+/* Typography ---------------------------------------------------------- */
+
+.title {
+  margin: 0;
+  font-size: 1.8rem;
+  letter-spacing: 0.04em;
+  text-align: center;
+}
+
+.title-small {
+  font-size: 1.2rem;
+  text-align: left;
+}
+
+.tagline {
+  margin: 8px 0 20px;
+  text-align: center;
+  color: var(--text-muted);
+}
+
+/* Buttons ------------------------------------------------------------- */
+
+.btn {
+  min-height: var(--touch);
+  padding: 0 18px;
+  border: none;
+  border-radius: 12px;
+  font-size: 1rem;
+  font-weight: 600;
+  color: var(--text);
+  background: var(--surface-2);
+  cursor: pointer;
+  transition: transform 0.06s ease, background 0.15s ease;
+  touch-action: manipulation;
+}
+
+.btn:active {
+  transform: scale(0.96);
+}
+
+.btn-primary {
+  background: linear-gradient(135deg, var(--accent), #3c9ad1);
+  color: #06233a;
+}
+
+.btn-ghost {
+  background: var(--surface);
+  color: var(--text-muted);
+}
+
+/* Start screen -------------------------------------------------------- */
+
+#start-screen {
+  justify-content: center;
+}
+
+.start-card {
+  background: var(--surface);
+  border-radius: 20px;
+  padding: 24px 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.option-group {
+  border: 1px solid var(--surface-2);
+  border-radius: 14px;
+  padding: 12px;
+  margin: 0;
+}
+
+.option-group legend {
+  padding: 0 6px;
+  font-weight: 700;
+  color: var(--accent);
+}
+
+.option {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  min-height: var(--touch);
+  padding: 10px 6px;
+  cursor: pointer;
+}
+
+.option-inline {
+  align-items: center;
+}
+
+.option input {
+  width: 24px;
+  height: 24px;
+  margin-top: 2px;
+  accent-color: var(--accent);
+  flex: none;
+}
+
+.option-text {
+  display: block;
+  color: var(--text-muted);
+  font-size: 0.9rem;
+  line-height: 1.35;
+}
+
+.option-text strong {
+  display: block;
+  color: var(--text);
+  font-size: 1rem;
+  margin-bottom: 2px;
+}
+
+#start-btn {
+  margin-top: 6px;
+}
+
+/* Game header --------------------------------------------------------- */
+
+.game-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px 2px 12px;
+}
+
+.header-right {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.attempts {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  line-height: 1;
+}
+
+.attempts-label {
+  font-size: 0.65rem;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--text-muted);
+}
+
+.attempts-value {
+  font-size: 1.5rem;
+  font-weight: 800;
+  color: var(--accent);
+}
+
+#mute-btn {
+  padding: 0 12px;
+  font-size: 0.8rem;
+}
+
+/* Board --------------------------------------------------------------- */
+
+.board {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+
+.board-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 10px;
+  background: var(--surface);
+  border-radius: 14px;
+  opacity: 0.55;
+  transition: opacity 0.2s ease;
+}
+
+.board-row.played {
+  opacity: 1;
+}
+
+.row-pegs {
+  display: flex;
+  gap: 8px;
+  flex: 1;
+}
+
+/* Pegs ---------------------------------------------------------------- */
+
+.peg {
+  width: clamp(28px, 10vw, 40px);
+  height: clamp(28px, 10vw, 40px);
+  border-radius: 50%;
+  background: transparent;
+  border: 2px solid var(--surface-2);
+  flex: none;
+  transition: transform 0.08s ease;
+}
+
+.peg.filled {
+  background: var(--peg-color);
+  border-color: rgba(255, 255, 255, 0.35);
+  box-shadow: inset 0 -3px 6px rgba(0, 0, 0, 0.25);
+}
+
+/* Feedback cell ------------------------------------------------------- */
+
+.feedback {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 4px;
+  width: 40px;
+  flex: none;
+}
+
+.fb-dot {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  /* Keep the slot sized for layout but with no visible paint by default. The
+     excluded (neither-correct) marker must stay fully invisible: transparent
+     fill, no border, no shadow, no outline. */
+  background: var(--excluded);
+  border: none;
+  box-shadow: none;
+  outline: none;
+}
+
+.fb-exact {
+  /* Exact = green (color and position correct). */
+  background: var(--exact);
+  border: none;
+  box-shadow: none;
+}
+
+.fb-coloronly {
+  /* Color-only = white (color right, position wrong). A faint ring keeps the
+     white dot legible on both the dark surface and lighter backgrounds. */
+  background: var(--coloronly);
+  border: none;
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.25);
+}
+
+.fb-excluded {
+  /* Excluded = neither correct: an off/invisible light that only holds its
+     grid slot so the other dots in the row stay aligned. No visible fill,
+     border, shadow, or outline of any kind. */
+  background: var(--excluded);
+  background-color: transparent;
+  border: none;
+  box-shadow: none;
+  outline: none;
+}
+
+/* Direct mode lines up one marker per position in a single row. */
+.feedback-direct {
+  grid-template-columns: repeat(4, 1fr);
+  width: auto;
+}
+
+/* Input area ---------------------------------------------------------- */
+
+.input-area {
+  margin-top: auto;
+  background: var(--surface);
+  border-radius: 20px 20px 0 0;
+  padding: 14px 12px calc(14px + env(safe-area-inset-bottom));
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.current-guess {
+  display: flex;
+  justify-content: center;
+  gap: 12px;
+}
+
+.current-guess.inactive {
+  opacity: 0.4;
+  pointer-events: none;
+}
+
+.current-peg {
+  width: clamp(40px, 13vw, 52px);
+  height: clamp(40px, 13vw, 52px);
+  border-style: dashed;
+  cursor: pointer;
+}
+
+.current-peg.filled {
+  border-style: solid;
+}
+
+/* Palette ------------------------------------------------------------- */
+
+.palette {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px;
+}
+
+.palette-color {
+  width: var(--touch);
+  height: var(--touch);
+  min-width: var(--touch);
+  min-height: var(--touch);
+  border-radius: 50%;
+  border: 3px solid transparent;
+  background: var(--peg-color);
+  cursor: pointer;
+  box-shadow: inset 0 -4px 8px rgba(0, 0, 0, 0.25);
+  transition: transform 0.08s ease, border-color 0.12s ease;
+  touch-action: manipulation;
+}
+
+.palette-color:active {
+  transform: scale(0.9);
+}
+
+.palette-color.selected {
+  border-color: var(--text);
+  transform: scale(1.06);
+}
+
+/* Controls ------------------------------------------------------------ */
+
+.controls {
+  display: flex;
+  gap: 10px;
+}
+
+.controls .btn {
+  flex: 1;
+}
+
+/* Overlay ------------------------------------------------------------- */
+
+.overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(8, 10, 24, 0.82);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  z-index: 10;
+}
+
+.overlay-card {
+  background: var(--surface);
+  border-radius: 20px;
+  padding: 28px 22px;
+  text-align: center;
+  max-width: 360px;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  animation: pop 0.2s ease;
+}
+
+@keyframes pop {
+  from {
+    transform: scale(0.9);
+    opacity: 0;
+  }
+  to {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+.overlay-title {
+  margin: 0;
+  font-size: 1.6rem;
+}
+
+.overlay-win .overlay-title {
+  color: var(--color-green);
+}
+
+.overlay-loss .overlay-title {
+  color: var(--color-red);
+}
+
+.overlay-message {
+  margin: 0;
+  color: var(--text-muted);
+}
+
+.overlay-secret {
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+}
+
+/* Tablet and larger phones ------------------------------------------- */
+
+@media (min-width: 600px) {
+  .app {
+    max-width: 640px;
+    padding-left: 24px;
+    padding-right: 24px;
+  }
+
+  .peg {
+    width: 44px;
+    height: 44px;
+  }
+
+  .current-peg {
+    width: 58px;
+    height: 58px;
+  }
+
+  .palette-color {
+    width: 56px;
+    height: 56px;
+  }
+
+  .board-row {
+    gap: 16px;
+    padding: 8px 16px;
+  }
+
+  .fb-dot {
+    width: 16px;
+    height: 16px;
+  }
+
+  .title {
+    font-size: 2.2rem;
+  }
+}
+
+/* Landscape: keep the active input visible without scrolling. */
+@media (orientation: landscape) and (max-height: 520px) {
+  .app {
+    max-width: 760px;
+  }
+
+  .board {
+    gap: 5px;
+    margin-bottom: 8px;
+  }
+
+  .board-row {
+    padding: 3px 10px;
+  }
+
+  .peg {
+    width: 26px;
+    height: 26px;
+  }
+
+  .current-peg {
+    width: 38px;
+    height: 38px;
+  }
+
+  .palette-color {
+    width: var(--touch);
+    height: var(--touch);
+  }
+
+  .input-area {
+    padding-top: 8px;
+    gap: 8px;
+  }
+}
