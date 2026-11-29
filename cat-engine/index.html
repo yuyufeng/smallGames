@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no"
+    />
+    <meta name="theme-color" content="#1b1f3b" />
+    <title>猫猫发动机</title>
+    <link rel="stylesheet" href="styles/style.css" />
+  </head>
+  <body>
+    <main class="app">
+      <header class="cat-header">
+        <h1 class="title">猫猫发动机</h1>
+        <p class="tagline">
+          选择 1 到 4 只熟睡的猫咪，用合成的低频呼噜声陪你放松。一款纯 ASMR 小游戏。
+        </p>
+      </header>
+
+      <!-- Cat-count selector: 1-4 cats, large touch targets. -->
+      <fieldset class="count-group" aria-label="选择猫咪数量">
+        <legend>猫咪数量</legend>
+        <div class="count-options">
+          <label class="count-option">
+            <input type="radio" name="cat-count" value="1" checked />
+            <span class="count-pill">1 只</span>
+          </label>
+          <label class="count-option">
+            <input type="radio" name="cat-count" value="2" />
+            <span class="count-pill">2 只</span>
+          </label>
+          <label class="count-option">
+            <input type="radio" name="cat-count" value="3" />
+            <span class="count-pill">3 只</span>
+          </label>
+          <label class="count-option">
+            <input type="radio" name="cat-count" value="4" />
+            <span class="count-pill">4 只</span>
+          </label>
+        </div>
+      </fieldset>
+
+      <!-- Cat stage: the chosen number of cats render here. -->
+      <section
+        id="cat-stage"
+        class="cat-stage"
+        data-count="1"
+        aria-label="猫咪舞台"
+      ></section>
+
+      <!-- Start/wake button: needed because browsers block audio until a
+           user gesture. -->
+      <button id="start-btn" type="button" class="btn btn-primary start-btn">
+        点我开始呼噜
+      </button>
+
+      <!-- Playback controls: pause/resume and volume. -->
+      <div class="controls">
+        <button id="toggle-btn" type="button" class="btn btn-ghost">
+          暂停呼噜
+        </button>
+        <label class="volume-control">
+          <span class="volume-label">音量</span>
+          <input
+            id="volume"
+            class="volume-slider"
+            type="range"
+            min="0"
+            max="100"
+            value="70"
+            aria-label="音量"
+          />
+        </label>
+      </div>
+
+      <p id="status" class="status" role="status" aria-live="polite"></p>
+    </main>
+
+    <script type="module" src="src/main.js"></script>
+  </body>
+</html>

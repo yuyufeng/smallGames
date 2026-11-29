@@ -7,112 +7,67 @@
       content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no"
     />
     <meta name="theme-color" content="#1b1f3b" />
-    <title>超级密码机</title>
-    <link rel="stylesheet" href="styles/style.css" />
+    <title>游戏合集 · smallGames</title>
+    <link rel="stylesheet" href="styles/hub.css" />
   </head>
   <body>
-    <main class="app">
-      <!-- Start screen: choose hint mode and duplicates, then start. -->
-      <section id="start-screen" class="screen">
-        <div class="start-card">
-          <h1 class="title">超级密码机</h1>
-          <p class="tagline">
-            在 7 次机会内破解隐藏的 4 色密码。
-          </p>
+    <main class="hub">
+      <header class="hub-header">
+        <h1 class="hub-title">游戏合集</h1>
+        <p class="hub-tagline">
+          一组可在手机和平板上直接游玩的轻量网页小游戏，点开即玩。
+        </p>
+      </header>
 
-          <fieldset class="option-group">
-            <legend>提示模式</legend>
-            <label class="option">
-              <input type="radio" name="hint-mode" value="indirect" checked />
-              <span class="option-text">
-                <strong>间接提示</strong>
-                仅给出数量：有几个颜色和位置都对，有几个只有颜色对。经典猜色玩法。
+      <ul class="card-grid" aria-label="游戏列表">
+        <li>
+          <a class="card" href="super-decoder/index.html">
+            <span class="card-icon" aria-hidden="true">🔐</span>
+            <span class="card-body">
+              <span class="card-title">超级密码机</span>
+              <span class="card-desc">
+                经典猜色解谜，在 7 次机会内破解隐藏的 4 色密码。
               </span>
-            </label>
-            <label class="option">
-              <input type="radio" name="hint-mode" value="direct" />
-              <span class="option-text">
-                <strong>直接提示</strong>
-                直接标出哪些位置是对的。更简单。
+            </span>
+          </a>
+        </li>
+
+        <li>
+          <a
+            class="card"
+            href="https://pet-the-cat.pages.dev"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            <span class="card-icon" aria-hidden="true">🐱</span>
+            <span class="card-body">
+              <span class="card-title">
+                撸猫
+                <span class="card-external" aria-hidden="true">↗</span>
               </span>
-            </label>
-          </fieldset>
-
-          <fieldset class="option-group">
-            <legend>密码</legend>
-            <label class="option option-inline">
-              <input type="checkbox" id="allow-duplicates" checked />
-              <span class="option-text">
-                <strong>允许颜色重复</strong>
-                密码中可能出现重复的颜色。
+              <span class="card-desc">
+                一只治愈的小猫，摸一摸放松一下。外部站点，新标签页打开。
               </span>
-            </label>
-          </fieldset>
+            </span>
+          </a>
+        </li>
 
-          <button id="start-btn" type="button" class="btn btn-primary">
-            开始游戏
-          </button>
-        </div>
-      </section>
+        <li>
+          <a class="card" href="cat-engine/index.html">
+            <span class="card-icon" aria-hidden="true">😴</span>
+            <span class="card-body">
+              <span class="card-title">猫猫发动机</span>
+              <span class="card-desc">
+                选择 1 到 4 只熟睡的猫咪，用合成的低频呼噜声陪你放松的 ASMR 小游戏。
+              </span>
+            </span>
+          </a>
+        </li>
+      </ul>
 
-      <!-- Game screen: header, board, current guess, palette, controls. -->
-      <section id="game-screen" class="screen hidden">
-        <header class="game-header">
-          <h1 class="title title-small">超级密码机</h1>
-          <div class="header-right">
-            <div class="attempts" aria-live="polite">
-              <span class="attempts-label">剩余</span>
-              <span id="attempts-value" class="attempts-value">7</span>
-            </div>
-            <button
-              id="mute-btn"
-              type="button"
-              class="btn btn-ghost"
-              aria-pressed="false"
-            >
-              声音开
-            </button>
-          </div>
-        </header>
-
-        <div id="board" class="board" aria-label="猜测记录"></div>
-
-        <div class="input-area">
-          <div
-            id="current-guess"
-            class="current-guess"
-            aria-label="当前猜测"
-          ></div>
-
-          <div id="palette" class="palette" aria-label="颜色调色板"></div>
-
-          <div class="controls">
-            <button id="clear-btn" type="button" class="btn btn-ghost">
-              清空
-            </button>
-            <button id="submit-btn" type="button" class="btn btn-primary">
-              提交
-            </button>
-            <button id="new-game-btn" type="button" class="btn btn-ghost">
-              新游戏
-            </button>
-          </div>
-        </div>
-      </section>
-
-      <!-- Win/loss overlay. -->
-      <div id="overlay" class="overlay hidden" role="dialog" aria-modal="true">
-        <div class="overlay-card">
-          <h2 id="overlay-title" class="overlay-title">结果</h2>
-          <p id="overlay-message" class="overlay-message"></p>
-          <div id="overlay-secret" class="overlay-secret"></div>
-          <button id="play-again-btn" type="button" class="btn btn-primary">
-            再来一局
-          </button>
-        </div>
-      </div>
+      <footer class="hub-footer">
+        <p>全部为纯前端静态页面，无需安装，开箱即玩。</p>
+      </footer>
     </main>
-
-    <script type="module" src="src/main.js"></script>
   </body>
 </html>

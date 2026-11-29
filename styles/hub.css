@@ -1,0 +1,186 @@
+/* Games collection hub - mobile-first responsive styles.
+   Reuses the shared dark palette from the individual games so the hub and the
+   games feel like one coordinated collection. Base layout is a single-column
+   card list on phones; a min-width media query widens it to a multi-column
+   grid on tablets and desktops. */
+
+:root {
+  /* Shared dark surface palette (matches the games' :root variables). */
+  --bg: #11142b;
+  --bg-2: #1b1f3b;
+  --surface: #262b52;
+  --surface-2: #30365f;
+  --text: #f4f5fb;
+  --text-muted: #a9adc9;
+  --accent: #5bc0eb;
+
+  /* Minimum touch target size. */
+  --touch: 44px;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  min-height: 100%;
+}
+
+body {
+  background: radial-gradient(circle at top, var(--bg-2), var(--bg));
+  color: var(--text);
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica,
+    Arial, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  touch-action: manipulation;
+}
+
+.hub {
+  min-height: 100vh;
+  max-width: 880px;
+  margin: 0 auto;
+  padding: calc(env(safe-area-inset-top) + 24px)
+    calc(env(safe-area-inset-right) + 16px)
+    calc(env(safe-area-inset-bottom) + 24px)
+    calc(env(safe-area-inset-left) + 16px);
+  display: flex;
+  flex-direction: column;
+}
+
+/* Header -------------------------------------------------------------- */
+
+.hub-header {
+  text-align: center;
+  margin-bottom: 24px;
+}
+
+.hub-title {
+  margin: 0;
+  font-size: 2rem;
+  letter-spacing: 0.04em;
+}
+
+.hub-tagline {
+  margin: 10px 0 0;
+  color: var(--text-muted);
+  line-height: 1.4;
+}
+
+/* Card grid ----------------------------------------------------------- */
+
+.card-grid {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 14px;
+}
+
+.card {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  min-height: calc(var(--touch) + 28px);
+  padding: 18px;
+  border-radius: 18px;
+  background: var(--surface);
+  color: var(--text);
+  text-decoration: none;
+  border: 1px solid transparent;
+  transition: transform 0.08s ease, background 0.15s ease,
+    border-color 0.15s ease;
+  touch-action: manipulation;
+}
+
+.card:hover,
+.card:focus-visible {
+  background: var(--surface-2);
+  border-color: var(--accent);
+  outline: none;
+}
+
+.card:active {
+  transform: scale(0.98);
+}
+
+.card-icon {
+  font-size: 2.2rem;
+  line-height: 1;
+  flex: none;
+  width: 56px;
+  height: 56px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 14px;
+  background: var(--bg-2);
+}
+
+.card-body {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.card-title {
+  font-size: 1.2rem;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.card-external {
+  font-size: 0.85rem;
+  color: var(--accent);
+}
+
+.card-desc {
+  color: var(--text-muted);
+  font-size: 0.9rem;
+  line-height: 1.4;
+}
+
+/* Footer -------------------------------------------------------------- */
+
+.hub-footer {
+  margin-top: auto;
+  padding-top: 28px;
+  text-align: center;
+  color: var(--text-muted);
+  font-size: 0.8rem;
+}
+
+.hub-footer p {
+  margin: 0;
+}
+
+/* Tablet and larger: switch to a multi-column grid ------------------- */
+
+@media (min-width: 600px) {
+  .hub-title {
+    font-size: 2.4rem;
+  }
+
+  .card-grid {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 18px;
+  }
+}
+
+@media (min-width: 900px) {
+  .card-grid {
+    grid-template-columns: repeat(3, 1fr);
+  }
+
+  .card {
+    flex-direction: column;
+    align-items: flex-start;
+    text-align: left;
+  }
+}

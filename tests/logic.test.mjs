@@ -11,7 +11,7 @@ import {
   directHint,
   createGame,
   submitGuess,
-} from '../src/logic.js';
+} from '../super-decoder/src/logic.js';
 
 let passed = 0;
 let failed = 0;

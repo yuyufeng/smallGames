@@ -24,13 +24,13 @@ import { dirname, join } from 'node:path';
 const here = dirname(fileURLToPath(import.meta.url));
 const root = join(here, '..');
 
-const logicSrc = readFileSync(join(root, 'src', 'logic.js'), 'utf8');
+const logicSrc = readFileSync(join(root, 'super-decoder', 'src', 'logic.js'), 'utf8');
 let testSrc = readFileSync(join(here, 'logic.test.mjs'), 'utf8');
 
 const logicUrl =
   'data:text/javascript;base64,' +
   Buffer.from(logicSrc, 'utf8').toString('base64');
-testSrc = testSrc.replace('../src/logic.js', logicUrl);
+testSrc = testSrc.replace('../super-decoder/src/logic.js', logicUrl);
 
 const testUrl =
   'data:text/javascript;base64,' +
