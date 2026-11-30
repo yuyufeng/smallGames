@@ -362,6 +362,55 @@ body {
   cursor: pointer;
 }
 
+/* Parameter panel ----------------------------------------------------- */
+
+.param-group {
+  border: 1px solid var(--surface-2);
+  border-radius: 16px;
+  padding: 14px 12px;
+  margin: 0;
+  background: var(--surface);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.param-group legend {
+  padding: 0 6px;
+  font-weight: 700;
+  color: var(--accent);
+}
+
+.param-row {
+  display: grid;
+  grid-template-columns: 4.5em 1fr 4.5em;
+  align-items: center;
+  gap: 10px;
+  min-height: var(--touch);
+}
+
+.param-label {
+  color: var(--text-muted);
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.param-slider {
+  width: 100%;
+  height: var(--touch);
+  accent-color: var(--accent);
+  cursor: pointer;
+}
+
+.param-value {
+  color: var(--text);
+  font-size: 0.82rem;
+  font-weight: 600;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+
 /* Status line --------------------------------------------------------- */
 
 .status {
@@ -427,5 +476,13 @@ body {
 
   .tagline {
     display: none;
+  }
+
+  /* Keep the parameter panel from dominating a short viewport: cap its height
+     and let it scroll internally, and tighten its vertical rhythm. */
+  .param-group {
+    gap: 8px;
+    max-height: 40vh;
+    overflow-y: auto;
   }
 }

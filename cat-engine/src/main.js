@@ -12,6 +12,14 @@ import {
   stop as stopPurr,
   setVolume as setPurrVolume,
   setVoiceCount,
+  setPurrRate,
+  setBaseFreq,
+  setFilterCutoff,
+  setFilterQ,
+  setWobbleRate,
+  setSubLevel,
+  setPartialLevel,
+  setNoiseLevel,
   isRunning,
   isAvailable,
 } from './purr.js';
@@ -23,6 +31,52 @@ let statusEl = null;
 let startBtn = null;
 let toggleBtn = null;
 let volumeSlider = null;
+
+// Tunable purr parameters, each mapping a slider id to its purr.js setter and
+// a readout formatter. Elements are cached lazily in init(). Keeping this as a
+// single table avoids repeating the slider/readout wiring eight times.
+const PARAM_CONTROLS = [
+  {
+    id: 'p-purr-rate',
+    setter: setPurrRate,
+    format: (v) => `${v.toFixed(2)} Hz`,
+  },
+  {
+    id: 'p-base-freq',
+    setter: setBaseFreq,
+    format: (v) => `${Math.round(v)} Hz`,
+  },
+  {
+    id: 'p-filter-cutoff',
+    setter: setFilterCutoff,
+    format: (v) => `${Math.round(v)} Hz`,
+  },
+  {
+    id: 'p-filter-q',
+    setter: setFilterQ,
+    format: (v) => v.toFixed(1),
+  },
+  {
+    id: 'p-wobble-rate',
+    setter: setWobbleRate,
+    format: (v) => `${v.toFixed(2)} Hz`,
+  },
+  {
+    id: 'p-sub-level',
+    setter: setSubLevel,
+    format: (v) => v.toFixed(2),
+  },
+  {
+    id: 'p-partial-level',
+    setter: setPartialLevel,
+    format: (v) => v.toFixed(2),
+  },
+  {
+    id: 'p-noise-level',
+    setter: setNoiseLevel,
+    format: (v) => v.toFixed(2),
+  },
+];
 
 // The currently selected number of cats (1-4).
 let selectedCount = 1;
@@ -137,6 +191,39 @@ function bindEvents() {
       setPurrVolume(v);
     });
   }
+
+  // Each parameter slider calls its matching purr.js setter and updates its
+  // readout on every input. The setters are no-op-safe when audio is
+  // unavailable, and they persist into purr.js params so values chosen before
+  // playback still take effect once start() reads them.
+  PARAM_CONTROLS.forEach((control) => {
+    if (control.sliderEl) {
+      control.sliderEl.addEventListener('input', () => {
+        applyParamControl(control);
+      });
+    }
+  });
+}
+
+/**
+ * Read a parameter slider, push its value into the engine, and refresh the
+ * readout. Safe to call when either element is missing.
+ *
+ * @param {{sliderEl: HTMLInputElement|null, readoutEl: Element|null,
+ *   setter: (n: number) => void, format: (n: number) => string}} control
+ */
+function applyParamControl(control) {
+  if (!control.sliderEl) {
+    return;
+  }
+  const value = Number(control.sliderEl.value);
+  if (!Number.isFinite(value)) {
+    return;
+  }
+  control.setter(value);
+  if (control.readoutEl) {
+    control.readoutEl.textContent = control.format(value);
+  }
 }
 
 /** Entry point: cache elements, render initial cats, bind events. */
@@ -146,6 +233,15 @@ function init() {
   startBtn = document.getElementById('start-btn');
   toggleBtn = document.getElementById('toggle-btn');
   volumeSlider = document.getElementById('volume');
+
+  // Cache each parameter slider and its readout, then seed the engine and the
+  // readout with the slider's default so the panel is correct before any
+  // interaction (mirrors the volume default seeding below).
+  PARAM_CONTROLS.forEach((control) => {
+    control.sliderEl = document.getElementById(control.id);
+    control.readoutEl = document.getElementById(`${control.id}-val`);
+    applyParamControl(control);
+  });
 
   selectedCount = readSelectedCount();
 

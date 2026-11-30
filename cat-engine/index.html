@@ -75,6 +75,132 @@
         </label>
       </div>
 
+      <!-- Parameter panel: live-tune the synthesized purr. Each slider drives
+           a purr.js setter and shows its current value next to it. -->
+      <fieldset class="param-group" aria-label="呼噜参数调节">
+        <legend>呼噜参数</legend>
+
+        <label class="param-row" for="p-purr-rate">
+          <span class="param-label">呼噜节奏</span>
+          <input
+            id="p-purr-rate"
+            class="param-slider"
+            type="range"
+            min="0.4"
+            max="3.5"
+            step="0.05"
+            value="1.3"
+            aria-label="呼噜节奏（脉冲频率）"
+          />
+          <output id="p-purr-rate-val" class="param-value" for="p-purr-rate"></output>
+        </label>
+
+        <label class="param-row" for="p-base-freq">
+          <span class="param-label">低频频率</span>
+          <input
+            id="p-base-freq"
+            class="param-slider"
+            type="range"
+            min="15"
+            max="60"
+            step="1"
+            value="26"
+            aria-label="低频频率（基频）"
+          />
+          <output id="p-base-freq-val" class="param-value" for="p-base-freq"></output>
+        </label>
+
+        <label class="param-row" for="p-filter-cutoff">
+          <span class="param-label">滤波截止</span>
+          <input
+            id="p-filter-cutoff"
+            class="param-slider"
+            type="range"
+            min="80"
+            max="600"
+            step="5"
+            value="200"
+            aria-label="滤波截止频率"
+          />
+          <output id="p-filter-cutoff-val" class="param-value" for="p-filter-cutoff"></output>
+        </label>
+
+        <label class="param-row" for="p-filter-q">
+          <span class="param-label">共振 Q</span>
+          <input
+            id="p-filter-q"
+            class="param-slider"
+            type="range"
+            min="0.2"
+            max="6"
+            step="0.1"
+            value="0.8"
+            aria-label="滤波共振 Q 值"
+          />
+          <output id="p-filter-q-val" class="param-value" for="p-filter-q"></output>
+        </label>
+
+        <label class="param-row" for="p-wobble-rate">
+          <span class="param-label">抖动频率</span>
+          <input
+            id="p-wobble-rate"
+            class="param-slider"
+            type="range"
+            min="0.05"
+            max="1.5"
+            step="0.01"
+            value="0.32"
+            aria-label="抖动频率（慢速摆动）"
+          />
+          <output id="p-wobble-rate-val" class="param-value" for="p-wobble-rate"></output>
+        </label>
+
+        <label class="param-row" for="p-sub-level">
+          <span class="param-label">低音量</span>
+          <input
+            id="p-sub-level"
+            class="param-slider"
+            type="range"
+            min="0"
+            max="1"
+            step="0.01"
+            value="0.5"
+            aria-label="低音层音量"
+          />
+          <output id="p-sub-level-val" class="param-value" for="p-sub-level"></output>
+        </label>
+
+        <label class="param-row" for="p-partial-level">
+          <span class="param-label">泛音量</span>
+          <input
+            id="p-partial-level"
+            class="param-slider"
+            type="range"
+            min="0"
+            max="1"
+            step="0.01"
+            value="0.28"
+            aria-label="泛音层音量"
+          />
+          <output id="p-partial-level-val" class="param-value" for="p-partial-level"></output>
+        </label>
+
+        <label class="param-row" for="p-noise-level">
+          <span class="param-label">气流噪声</span>
+          <input
+            id="p-noise-level"
+            class="param-slider"
+            type="range"
+            min="0"
+            max="1"
+            step="0.01"
+            value="0.18"
+            aria-label="气流噪声音量"
+          />
+          <output id="p-noise-level-val" class="param-value" for="p-noise-level"></output>
+        </label>
+      </fieldset>
+
       <p id="status" class="status" role="status" aria-live="polite"></p>
     </main>
 
