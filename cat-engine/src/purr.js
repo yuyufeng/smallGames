@@ -75,6 +75,31 @@ function clampNumber(value, min, max, fallback) {
   return Math.max(min, Math.min(max, v));
 }
 
+// Reference baseFreq at which the pitch-tracking filter contribution is zero.
+// Equals the default baseFreq so the untouched engine's cutoff is unchanged.
+const PITCH_TRACK_REF_FREQ = 26;
+// How many Hz the lowpass cutoff opens per Hz of fundamental above the
+// reference. Small laptop/phone speakers barely reproduce a 15-60 Hz
+// fundamental, so making the cutoff follow the pitch moves the audible timbre
+// (brightness) with the slider even when the deep rumble itself is inaudible.
+const PITCH_TRACK_CUTOFF_GAIN = 9;
+
+/**
+ * Lowpass base cutoff for a voice, combining the user cutoff param, the
+ * per-voice spread, and a term that tracks the fundamental so pitch changes are
+ * audible as timbre changes. At the default baseFreq the tracking term is zero,
+ * leaving the original cutoff untouched.
+ *
+ * @param {number} index Zero-based voice index.
+ * @returns {number}
+ */
+function computeBaseCutoff(index) {
+  const track = (params.baseFreq - PITCH_TRACK_REF_FREQ) * PITCH_TRACK_CUTOFF_GAIN;
+  const cutoff = params.filterCutoff + index * 35 + track;
+  // Keep the cutoff in a sane audible band regardless of slider combinations.
+  return Math.max(60, cutoff);
+}
+
 /**
  * Report whether the Web Audio API constructor exists, WITHOUT constructing an
  * AudioContext. This lets us answer isAvailable() at load time without
@@ -275,15 +300,17 @@ function buildVoice(ctx, dest, index, count) {
     // the pulse (see filterLfoGain below) for a more dynamic low end.
     const filter = ctx.createBiquadFilter();
     filter.type = 'lowpass';
-    const baseCutoff = params.filterCutoff + index * 35;
+    const baseCutoff = computeBaseCutoff(index);
     filter.frequency.setValueAtTime(baseCutoff, now);
     filter.Q.setValueAtTime(params.filterQ, now);
 
     // --- Mixing and amplitude envelope --------------------------------------
 
     // The voice amplitude envelope: baseline level plus the LFO-driven pulse.
+    // A deeper pulse makes each breath rise and fall clearly so the 呼噜节奏
+    // (tempo) slider is plainly audible rather than a subtle shimmer.
     const amp = ctx.createGain();
-    amp.gain.setValueAtTime(voiceGain * 0.45, now);
+    amp.gain.setValueAtTime(voiceGain * 0.5, now);
 
     // The purr pulse LFO (~1.3 Hz, a relaxed real-cat breathing rate). Only a
     // tiny per-voice offset so layered cats stay nearly in step rhythmically;
@@ -293,9 +320,12 @@ function buildVoice(ctx, dest, index, count) {
     lfo.type = 'sine';
     lfo.frequency.setValueAtTime(params.purrRate + index * 0.05, now);
 
-    // Scale the LFO so it swings the amplitude around the baseline.
+    // Scale the LFO so it swings the amplitude around the baseline. The swing
+    // is nearly as large as the baseline so the purr clearly pulses between a
+    // near-silent trough and a full crest; that strong beat is what makes a
+    // change in LFO rate (呼噜节奏) immediately perceptible.
     const lfoGain = ctx.createGain();
-    lfoGain.gain.setValueAtTime(voiceGain * 0.4, now);
+    lfoGain.gain.setValueAtTime(voiceGain * 0.48, now);
     lfo.connect(lfoGain);
     lfoGain.connect(amp.gain);
 
@@ -339,7 +369,7 @@ function buildVoice(ctx, dest, index, count) {
     // Fade the voice in so starting does not click.
     amp.gain.cancelScheduledValues(now);
     amp.gain.setValueAtTime(0.0001, now);
-    amp.gain.linearRampToValueAtTime(voiceGain * 0.45, now + params.fadeInSeconds);
+    amp.gain.linearRampToValueAtTime(voiceGain * 0.5, now + params.fadeInSeconds);
 
     sub.start(now);
     osc.start(now);
@@ -496,8 +526,10 @@ export function setVolume(value) {
  *
  * @param {AudioParam} param
  * @param {number} target
+ * @param {number} [timeConstant] setTargetAtTime time constant in seconds; a
+ *   smaller value snaps to the target faster. Defaults to a gentle ~0.08s.
  */
-function glideParam(param, target) {
+function glideParam(param, target, timeConstant = 0.08) {
   const ctx = audioContext;
   if (!param || !ctx) {
     return;
@@ -506,12 +538,11 @@ function glideParam(param, target) {
     const now = ctx.currentTime;
     if (typeof param.setTargetAtTime === 'function') {
       param.cancelScheduledValues(now);
-      // ~0.08s time-constant reaches the target quickly but without a click.
-      param.setTargetAtTime(target, now, 0.08);
+      param.setTargetAtTime(target, now, timeConstant);
     } else {
       param.cancelScheduledValues(now);
       param.setValueAtTime(param.value, now);
-      param.linearRampToValueAtTime(target, now + 0.1);
+      param.linearRampToValueAtTime(target, now + Math.max(0.02, timeConstant));
     }
   } catch (error) {
     // Ignore scheduling failures; the engine stays silent-safe.
@@ -541,7 +572,9 @@ export function setPurrRate(hz) {
   }
   voices.forEach((voice) => {
     if (voice.lfo) {
-      glideParam(voice.lfo.frequency, value + voice.index * 0.05);
+      // Snap the pulse rate quickly (short time constant) so the new tempo is
+      // felt within a beat or two instead of slowly drifting into place.
+      glideParam(voice.lfo.frequency, value + voice.index * 0.05, 0.02);
     }
   });
 }
@@ -569,6 +602,15 @@ export function setBaseFreq(hz) {
     if (voice.partial) {
       glideParam(voice.partial.frequency, voiceBase * 1.5);
     }
+    // Move the lowpass with the pitch so the timbre brightens/darkens audibly
+    // even on small speakers that barely reproduce the deep fundamental.
+    const baseCutoff = computeBaseCutoff(voice.index);
+    if (voice.filter) {
+      glideParam(voice.filter.frequency, baseCutoff);
+    }
+    if (voice.filterLfoGain) {
+      glideParam(voice.filterLfoGain.gain, baseCutoff * 0.5);
+    }
   });
 }
 
@@ -585,7 +627,7 @@ export function setFilterCutoff(hz) {
     return;
   }
   voices.forEach((voice) => {
-    const baseCutoff = value + voice.index * 35;
+    const baseCutoff = computeBaseCutoff(voice.index);
     if (voice.filter) {
       glideParam(voice.filter.frequency, baseCutoff);
     }
