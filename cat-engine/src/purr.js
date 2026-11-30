@@ -32,6 +32,49 @@ let running = false;
 // Desired user volume in the 0..1 range, applied to the master gain.
 let volume = 0.7;
 
+// Tunable synthesis parameters. Defaults reproduce the engine's original
+// hardcoded sound exactly, so with no setter called the output is unchanged.
+// Each setter below clamps to the documented min/max; FEAT-002 builds sliders
+// against these same ranges. Per-voice index spreads (e.g. baseFreq + index*3.5)
+// are applied on top of these values inside buildVoice and are NOT stored here.
+const params = {
+  // Purr pulse LFO rate in Hz: the breathing/呼噜节奏. Range ~0.3..6.
+  purrRate: 1.3,
+  // Fundamental rumble pitch in Hz: the 低频频率. Range ~15..80.
+  baseFreq: 26,
+  // Lowpass base cutoff in Hz. Range ~60..1200.
+  filterCutoff: 200,
+  // Lowpass resonance (Q). Range ~0.1..12.
+  filterQ: 0.8,
+  // Slow irregular-wobble LFO rate in Hz. Range ~0.05..2.
+  wobbleRate: 0.32,
+  // Sub-octave sine layer level (gain). Range 0..1.
+  subLevel: 0.5,
+  // Upper triangle partial layer level (gain). Range 0..1.
+  partialLevel: 0.28,
+  // Airflow noise layer baseline level (gain). Range 0..1.
+  noiseLevel: 0.18,
+  // Per-voice fade-in duration in seconds. Range ~0.05..3.
+  fadeInSeconds: 0.6,
+};
+
+/**
+ * Clamp a value to [min, max], returning fallback when it is not finite.
+ *
+ * @param {number} value
+ * @param {number} min
+ * @param {number} max
+ * @param {number} fallback
+ * @returns {number}
+ */
+function clampNumber(value, min, max, fallback) {
+  let v = Number(value);
+  if (!Number.isFinite(v)) {
+    v = fallback;
+  }
+  return Math.max(min, Math.min(max, v));
+}
+
 /**
  * Report whether the Web Audio API constructor exists, WITHOUT constructing an
  * AudioContext. This lets us answer isAvailable() at load time without
@@ -175,7 +218,7 @@ function buildVoice(ctx, dest, index, count) {
 
     // Low rumble fundamental, roughly 20-35 Hz, detuned slightly per voice so
     // that layered cats beat gently against one another.
-    const baseFreq = 26 + index * 3.5;
+    const baseFreq = params.baseFreq + index * 3.5;
 
     // Scale each voice down as the count grows so the sum stays below clipping.
     // sqrt keeps a fuller texture than dividing linearly by count. Slightly
@@ -189,7 +232,7 @@ function buildVoice(ctx, dest, index, count) {
     sub.type = 'sine';
     sub.frequency.setValueAtTime(baseFreq * 0.5, now);
     const subGain = ctx.createGain();
-    subGain.gain.setValueAtTime(0.5, now);
+    subGain.gain.setValueAtTime(params.subLevel, now);
 
     // The main rumble oscillator (the body of the purr).
     const osc = ctx.createOscillator();
@@ -207,7 +250,7 @@ function buildVoice(ctx, dest, index, count) {
     partial.frequency.setValueAtTime(baseFreq * 1.5, now);
     partial.detune.setValueAtTime(6 + index * 3, now);
     const partialGain = ctx.createGain();
-    partialGain.gain.setValueAtTime(0.28, now);
+    partialGain.gain.setValueAtTime(params.partialLevel, now);
 
     // --- Airflow noise layer ------------------------------------------------
 
@@ -221,7 +264,7 @@ function buildVoice(ctx, dest, index, count) {
       noiseSource.buffer = noise;
       noiseSource.loop = true;
       noiseGain = ctx.createGain();
-      noiseGain.gain.setValueAtTime(0.18, now);
+      noiseGain.gain.setValueAtTime(params.noiseLevel, now);
       noiseSource.connect(noiseGain);
     }
 
@@ -232,9 +275,9 @@ function buildVoice(ctx, dest, index, count) {
     // the pulse (see filterLfoGain below) for a more dynamic low end.
     const filter = ctx.createBiquadFilter();
     filter.type = 'lowpass';
-    const baseCutoff = 200 + index * 35;
+    const baseCutoff = params.filterCutoff + index * 35;
     filter.frequency.setValueAtTime(baseCutoff, now);
-    filter.Q.setValueAtTime(0.8, now);
+    filter.Q.setValueAtTime(params.filterQ, now);
 
     // --- Mixing and amplitude envelope --------------------------------------
 
@@ -248,7 +291,7 @@ function buildVoice(ctx, dest, index, count) {
     // a visibly different speed (which made the texture sound like extra cats).
     const lfo = ctx.createOscillator();
     lfo.type = 'sine';
-    lfo.frequency.setValueAtTime(1.3 + index * 0.05, now);
+    lfo.frequency.setValueAtTime(params.purrRate + index * 0.05, now);
 
     // Scale the LFO so it swings the amplitude around the baseline.
     const lfoGain = ctx.createGain();
@@ -274,7 +317,7 @@ function buildVoice(ctx, dest, index, count) {
     // the purr rhythm never feels perfectly mechanical.
     const wobble = ctx.createOscillator();
     wobble.type = 'sine';
-    wobble.frequency.setValueAtTime(0.32 + index * 0.03, now);
+    wobble.frequency.setValueAtTime(params.wobbleRate + index * 0.03, now);
     const wobbleGain = ctx.createGain();
     wobbleGain.gain.setValueAtTime(voiceGain * 0.12, now);
     wobble.connect(wobbleGain);
@@ -296,7 +339,7 @@ function buildVoice(ctx, dest, index, count) {
     // Fade the voice in so starting does not click.
     amp.gain.cancelScheduledValues(now);
     amp.gain.setValueAtTime(0.0001, now);
-    amp.gain.linearRampToValueAtTime(voiceGain * 0.45, now + 0.6);
+    amp.gain.linearRampToValueAtTime(voiceGain * 0.45, now + params.fadeInSeconds);
 
     sub.start(now);
     osc.start(now);
@@ -308,7 +351,15 @@ function buildVoice(ctx, dest, index, count) {
     }
 
     return {
+      // Oscillator sources and the amp (needed by stopVoices).
       osc, sub, partial, lfo, wobble, noiseSource, amp, filter, lfoGain,
+      // Live-setter targets: per-voice gain nodes and the index used for the
+      // per-voice frequency/cutoff spreads so setters can recompute them.
+      index,
+      subGain,
+      partialGain,
+      noiseGain,
+      filterLfoGain,
     };
   } catch (error) {
     return null;
@@ -436,6 +487,204 @@ export function setVolume(value) {
   } catch (error) {
     // Ignore volume failures.
   }
+}
+
+/**
+ * Shared smoothing helper: schedule a glide on an AudioParam toward a target
+ * value using setTargetAtTime when available (click-free) and falling back to a
+ * short linear ramp. No-ops safely when the param is missing or audio is gone.
+ *
+ * @param {AudioParam} param
+ * @param {number} target
+ */
+function glideParam(param, target) {
+  const ctx = audioContext;
+  if (!param || !ctx) {
+    return;
+  }
+  try {
+    const now = ctx.currentTime;
+    if (typeof param.setTargetAtTime === 'function') {
+      param.cancelScheduledValues(now);
+      // ~0.08s time-constant reaches the target quickly but without a click.
+      param.setTargetAtTime(target, now, 0.08);
+    } else {
+      param.cancelScheduledValues(now);
+      param.setValueAtTime(param.value, now);
+      param.linearRampToValueAtTime(target, now + 0.1);
+    }
+  } catch (error) {
+    // Ignore scheduling failures; the engine stays silent-safe.
+  }
+}
+
+/**
+ * Whether live setters can touch active voices. They must never build a
+ * context on their own, so an unavailable/not-running engine is a safe no-op.
+ *
+ * @returns {boolean}
+ */
+function canTuneLive() {
+  return !!audioContext && running && voices.length > 0;
+}
+
+/**
+ * Set the purr pulse LFO rate (呼噜节奏) in Hz. Updates every playing voice.
+ *
+ * @param {number} hz Range ~0.3..6.
+ */
+export function setPurrRate(hz) {
+  const value = clampNumber(hz, 0.3, 6, params.purrRate);
+  params.purrRate = value;
+  if (!canTuneLive()) {
+    return;
+  }
+  voices.forEach((voice) => {
+    if (voice.lfo) {
+      glideParam(voice.lfo.frequency, value + voice.index * 0.05);
+    }
+  });
+}
+
+/**
+ * Set the fundamental rumble pitch (低频频率) in Hz. Every oscillator layer is
+ * retuned by its ratio to the new fundamental, preserving the per-voice spread.
+ *
+ * @param {number} hz Range ~15..80.
+ */
+export function setBaseFreq(hz) {
+  const value = clampNumber(hz, 15, 80, params.baseFreq);
+  params.baseFreq = value;
+  if (!canTuneLive()) {
+    return;
+  }
+  voices.forEach((voice) => {
+    const voiceBase = value + voice.index * 3.5;
+    if (voice.sub) {
+      glideParam(voice.sub.frequency, voiceBase * 0.5);
+    }
+    if (voice.osc) {
+      glideParam(voice.osc.frequency, voiceBase);
+    }
+    if (voice.partial) {
+      glideParam(voice.partial.frequency, voiceBase * 1.5);
+    }
+  });
+}
+
+/**
+ * Set the lowpass base cutoff in Hz. Updates each voice's filter cutoff base
+ * (with its per-voice spread) and the proportional LFO sweep-depth node.
+ *
+ * @param {number} hz Range ~60..1200.
+ */
+export function setFilterCutoff(hz) {
+  const value = clampNumber(hz, 60, 1200, params.filterCutoff);
+  params.filterCutoff = value;
+  if (!canTuneLive()) {
+    return;
+  }
+  voices.forEach((voice) => {
+    const baseCutoff = value + voice.index * 35;
+    if (voice.filter) {
+      glideParam(voice.filter.frequency, baseCutoff);
+    }
+    if (voice.filterLfoGain) {
+      // Keep the sweep depth proportional to the base cutoff (base * 0.5).
+      glideParam(voice.filterLfoGain.gain, baseCutoff * 0.5);
+    }
+  });
+}
+
+/**
+ * Set the lowpass resonance (Q) on every playing voice.
+ *
+ * @param {number} q Range ~0.1..12.
+ */
+export function setFilterQ(q) {
+  const value = clampNumber(q, 0.1, 12, params.filterQ);
+  params.filterQ = value;
+  if (!canTuneLive()) {
+    return;
+  }
+  voices.forEach((voice) => {
+    if (voice.filter) {
+      glideParam(voice.filter.Q, value);
+    }
+  });
+}
+
+/**
+ * Set the slow irregular-wobble LFO rate in Hz on every playing voice.
+ *
+ * @param {number} hz Range ~0.05..2.
+ */
+export function setWobbleRate(hz) {
+  const value = clampNumber(hz, 0.05, 2, params.wobbleRate);
+  params.wobbleRate = value;
+  if (!canTuneLive()) {
+    return;
+  }
+  voices.forEach((voice) => {
+    if (voice.wobble) {
+      glideParam(voice.wobble.frequency, value + voice.index * 0.03);
+    }
+  });
+}
+
+/**
+ * Set the sub-octave sine layer level (gain) on every playing voice.
+ *
+ * @param {number} v Range 0..1.
+ */
+export function setSubLevel(v) {
+  const value = clampNumber(v, 0, 1, params.subLevel);
+  params.subLevel = value;
+  if (!canTuneLive()) {
+    return;
+  }
+  voices.forEach((voice) => {
+    if (voice.subGain) {
+      glideParam(voice.subGain.gain, value);
+    }
+  });
+}
+
+/**
+ * Set the upper triangle partial layer level (gain) on every playing voice.
+ *
+ * @param {number} v Range 0..1.
+ */
+export function setPartialLevel(v) {
+  const value = clampNumber(v, 0, 1, params.partialLevel);
+  params.partialLevel = value;
+  if (!canTuneLive()) {
+    return;
+  }
+  voices.forEach((voice) => {
+    if (voice.partialGain) {
+      glideParam(voice.partialGain.gain, value);
+    }
+  });
+}
+
+/**
+ * Set the airflow noise layer baseline level (gain) on every playing voice.
+ * The purr LFO still modulates the grain on top of this baseline.
+ *
+ * @param {number} v Range 0..1.
+ */
+export function setNoiseLevel(v) {
+  const value = clampNumber(v, 0, 1, params.noiseLevel);
+  params.noiseLevel = value;
+  if (!canTuneLive()) {
+    return;
+  }
+  voices.forEach((voice) => {
+    if (voice.noiseGain) {
+      glideParam(voice.noiseGain.gain, value);
+    }
+  });
 }
 
 /** @returns {boolean} Whether purring is currently running. */
